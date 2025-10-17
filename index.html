@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة مالي - تطبيق إدارة المصروفات والإيرادات</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="fab-system.css">
+    <!-- Google Arabic font (Cairo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Chart.js for overview charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <button id="sidebar-toggle" class="sidebar-toggle" aria-label="فتح القائمة">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">إدارة مالي</div>
+                <div class="date" id="current-date">الاثنين، 1 يناير 2024</div>
+            </div>
+            <div class="nav-tabs">
+                <div class="nav-tab active" data-tab="overview">نظرة عامة</div>
+                <div class="nav-tab" data-tab="transactions">المعاملات</div>
+                <div class="nav-tab" data-tab="debts">الديون</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="overview-tab">
+            <!-- Swipeable Summary Cards Container -->
+            <div class="summary-cards-wrapper">
+                <div class="summary-cards-container" id="summary-cards-container">
+                    <!-- Card 1: إجمالي الرصيد -->
+                    <section class="card summary-card swipeable-card">
+                        <div class="card-title">إجمالي أرصدة الحسابات</div>
+                        <div class="balance-amount" id="total-balance">0.00 د.ل</div>
+                        <div class="income-expense">
+                            <div class="income">
+                                <div><i class="fas fa-arrow-up"></i> الإيرادات</div>
+                                <div class="amount" id="total-income">0.00 د.ل</div>
+                            </div>
+                            <div class="expense">
+                                <div><i class="fas fa-arrow-down"></i> المصروفات</div>
+                                <div class="amount" id="total-expense">0.00 د.ل</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Card 2: إحصائيات الديون -->
+                    <section class="card debts-summary-card swipeable-card">
+                        <div class="card-title">إحصائيات الديون</div>
+                        <div class="debts-stats">
+                            <div class="debt-stat debt-for-me">
+                                <div class="debt-icon">
+                                    <i class="fas fa-hand-holding-usd"></i>
+                                </div>
+                                <div class="debt-info">
+                                    <div class="debt-label">ديون لك</div>
+                                    <div class="debt-amount" id="debts-for-me">0.00 د.ل</div>
+                                    <div class="debt-count" id="debts-for-me-count">0 دين</div>
+                                </div>
+                            </div>
+                            <div class="debt-stat debt-on-me">
+                                <div class="debt-icon">
+                                    <i class="fas fa-hand-holding-heart"></i>
+                                </div>
+                                <div class="debt-info">
+                                    <div class="debt-label">ديون عليك</div>
+                                    <div class="debt-amount" id="debts-on-me">0.00 د.ل</div>
+                                    <div class="debt-count" id="debts-on-me-count">0 دين</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="debts-net">
+                            <div class="net-label">الصافي</div>
+                            <div class="net-amount" id="debts-net">0.00 د.ل</div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Swipe Indicators -->
+                <div class="swipe-indicators" id="swipe-indicators">
+                    <span class="indicator active" data-index="0"></span>
+                    <span class="indicator" data-index="1"></span>
+                </div>
+            </div>
+
+            <!-- Loading skeleton for overview -->
+            <div id="overview-skeleton" class="cards-grid hidden">
+                <div class="card skeleton-card" aria-hidden="true">
+                    <div class="skeleton-line" style="width: 40%; height: 20px;"></div>
+                    <div class="skeleton-line" style="width: 80%; height: 34px; margin-top: 16px;"></div>
+                    <div class="skeleton-line" style="width: 60%;"></div>
+                    <div class="skeleton-line" style="width: 90%;"></div>
+                </div>
+                <div class="card skeleton-card" aria-hidden="true">
+                    <div class="skeleton-line" style="width: 35%; height: 20px;"></div>
+                    <div class="skeleton-line" style="width: 70%; margin-top: 16px;"></div>
+                    <div class="skeleton-line" style="width: 55%;"></div>
+                </div>
+            </div>
+
+            <!-- Quick Accounts Access -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">الحسابات المالية</div>
+                    <a href="accounts.html" class="view-all" style="text-decoration: none;">إدارة الحسابات</a>
+                </div>
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px;">
+                    <a href="accounts.html" class="account-card-link"
+                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center; text-decoration: none;">
+                        <i class="fas fa-university" style="font-size: 32px; margin-bottom: 8px;"></i>
+                        <div style="font-size: 14px; font-weight: 600;">حسابات بنكية</div>
+                    </a>
+                    <a href="accounts.html" class="account-card-link"
+                        style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 12px; text-align: center; text-decoration: none;">
+                        <i class="fas fa-money-bill-wave" style="font-size: 32px; margin-bottom: 8px;"></i>
+                        <div style="font-size: 14px; font-weight: 600;">حسابات نقدية</div>
+                    </a>
+                    <a href="accounts.html" class="account-card-link"
+                        style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 20px; border-radius: 12px; text-align: center; text-decoration: none;">
+                        <i class="fas fa-piggy-bank" style="font-size: 32px; margin-bottom: 8px;"></i>
+                        <div style="font-size: 14px; font-weight: 600;">مدخرات</div>
+                    </a>
+                    <a href="accounts.html" class="account-card-link"
+                        style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; padding: 20px; border-radius: 12px; text-align: center; text-decoration: none;">
+                        <i class="fas fa-wallet" style="font-size: 32px; margin-bottom: 8px;"></i>
+                        <div style="font-size: 14px; font-weight: 600;">حسابات مخصصة</div>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Yearly overview chart -->
+            <section class="card">
+                <div class="card-title">نظرة عامة (سنة)</div>
+                <div class="chart-container">
+                    <canvas id="yearly-chart" aria-label="رسم بياني سنوي" role="img"></canvas>
+                </div>
+            </section>
+
+            <!-- Recent Transactions -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">آخر المعاملات</div>
+                    <button class="view-all" type="button" id="view-all-transactions">عرض الكل</button>
+                </div>
+                <div id="recent-transactions" class="transactions-list">
+                    <div class="card skeleton-card" aria-hidden="true">
+                        <div class="flex gap-12" style="align-items:center;">
+                            <div class="skeleton-avatar"></div>
+                            <div class="flex" style="flex-direction:column; gap:10px; flex:1;">
+                                <div class="skeleton-line" style="width: 55%;"></div>
+                                <div class="skeleton-line" style="width: 70%;"></div>
+                                <div class="skeleton-line" style="width: 40%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Upcoming Debts -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">الديون القادمة</div>
+                    <button class="view-all" type="button" id="view-all-debts">عرض الكل</button>
+                </div>
+                <div id="upcoming-debts" class="transactions-list">
+                    <div class="card skeleton-card" aria-hidden="true">
+                        <div class="flex gap-12" style="align-items:center;">
+                            <div class="skeleton-avatar"></div>
+                            <div class="flex" style="flex-direction:column; gap:10px; flex:1;">
+                                <div class="skeleton-line" style="width: 60%;"></div>
+                                <div class="skeleton-line" style="width: 45%;"></div>
+                                <div class="skeleton-line" style="width: 35%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Transactions Tab -->
+        <div class="tab-content" id="transactions-tab">
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">جميع المعاملات</div>
+                    <div class="flex" style="gap:8px;align-items:center;">
+                        <button class="filter-btn" id="filter-transactions" type="button">
+                            <i class="fas fa-filter"></i> فلتر
+                        </button>
+                        <button class="btn btn-secondary" id="refresh-transactions" type="button">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="transactions-loading" class="card skeleton-card hidden" aria-hidden="true">
+                    <div class="flex" style="align-items:center;gap:12px;">
+                        <div class="skeleton-avatar"></div>
+                        <div class="flex" style="flex-direction:column; gap:10px; flex:1;">
+                            <div class="skeleton-line" style="width: 65%;"></div>
+                            <div class="skeleton-line" style="width: 72%;"></div>
+                            <div class="skeleton-line" style="width: 38%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="all-transactions" class="transactions-list">
+                    <!-- All transactions will be loaded here -->
+                </div>
+                <button id="load-more-transactions" class="btn btn-secondary btn-block" type="button">تحميل
+                    المزيد</button>
+            </section>
+        </div>
+
+        <!-- Debts Tab -->
+        <div class="tab-content" id="debts-tab">
+            <div class="tabs">
+                <div class="tab active" data-debt-type="all">الكل</div>
+                <div class="tab" data-debt-type="for_you">مدينون لك</div>
+                <div class="tab" data-debt-type="on_you">أنت مدين</div>
+            </div>
+            <section class="card">
+                <div id="debts-loading" class="card skeleton-card hidden" aria-hidden="true">
+                    <div class="flex" style="align-items:center;gap:12px;">
+                        <div class="skeleton-avatar"></div>
+                        <div class="flex" style="flex-direction:column; gap:10px; flex:1;">
+                            <div class="skeleton-line" style="width: 58%;"></div>
+                            <div class="skeleton-line" style="width: 40%;"></div>
+                            <div class="skeleton-line" style="width: 35%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="all-debts" class="transactions-list">
+                    <!-- All debts will be loaded here -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" data-tab="overview">
+            <div class="nav-icon"><i class="fas fa-home"></i></div>
+            <div>الرئيسية</div>
+        </a>
+        <a href="#" class="nav-item" data-tab="transactions">
+            <div class="nav-icon"><i class="fas fa-exchange-alt"></i></div>
+            <div>المعاملات</div>
+        </a>
+        <a href="accounts.html" class="nav-item">
+            <div class="nav-icon"><i class="fas fa-wallet"></i></div>
+            <div>الحسابات</div>
+        </a>
+        <a href="#" class="nav-item" data-tab="debts">
+            <div class="nav-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+            <div>الديون</div>
+        </a>
+        <a href="#" class="nav-item" id="settings-btn">
+            <div class="nav-icon"><i class="fas fa-cog"></i></div>
+            <div>الإعدادات</div>
+        </a>
+    </nav>
+
+    <aside id="transaction-delete-confirm" class="card hidden" aria-live="assertive" aria-hidden="true">
+        <div class="flex" style="justify-content:space-between;align-items:center;gap:12px;">
+            <div style="color:var(--color-accent);font-weight:700">هل أنت متأكد من حذف هذه المعاملة نهائياً؟</div>
+            <div class="flex" style="gap:8px;">
+                <button id="confirm-delete-transaction" class="btn btn-danger" type="button">
+                    <i class="fas fa-check"></i> نعم احذف
+                </button>
+                <button id="cancel-delete-transaction" class="btn btn-secondary" type="button">
+                    <i class="fas fa-times"></i> إلغاء
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Floating Action Button (FAB) with Quick Actions Menu -->
+    <div class="fab-container">
+        <!-- Quick Actions Menu -->
+        <div class="quick-actions-menu" id="quick-actions-menu">
+            <div class="quick-action-item" data-action="add-expense">
+                <div class="quick-action-icon expense-icon">
+                    <i class="fas fa-minus"></i>
+                </div>
+                <div class="quick-action-label">إضافة مصروف</div>
+            </div>
+
+            <div class="quick-action-item" data-action="add-income">
+                <div class="quick-action-icon income-icon">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <div class="quick-action-label">إضافة إيراد</div>
+            </div>
+
+            <div class="quick-action-item" data-action="add-transfer">
+                <div class="quick-action-icon transfer-icon">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <div class="quick-action-label">تحويل</div>
+            </div>
+
+            <div class="quick-action-item" data-action="add-debt">
+                <div class="quick-action-icon debt-icon">
+                    <i class="fas fa-hand-holding-usd"></i>
+                </div>
+                <div class="quick-action-label">إضافة دين</div>
+            </div>
+
+            <div class="quick-action-item" data-action="pay-debt">
+                <div class="quick-action-icon pay-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="quick-action-label">تسديد دين</div>
+            </div>
+        </div>
+
+        <!-- FAB Button -->
+        <button class="fab-button" id="fab-button" aria-label="إجراءات سريعة">
+            <i class="fas fa-plus fab-icon"></i>
+        </button>
+
+        <!-- Backdrop -->
+        <div class="fab-backdrop" id="fab-backdrop"></div>
+    </div>
+
+    <!-- Sidebar (off-canvas) -->
+    <aside id="app-sidebar" class="sidebar" aria-hidden="true">
+        <div class="sidebar-header">
+            <div class="sidebar-title">القائمة</div>
+            <button id="sidebar-close" class="sidebar-close" aria-label="إغلاق">&times;</button>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="sidebar-link" data-tab="overview">
+                <span class="sidebar-icon"><i class="fas fa-home"></i></span>
+                <span>نظرة عامة</span>
+            </a>
+            <a href="#" class="sidebar-link" data-tab="transactions">
+                <span class="sidebar-icon"><i class="fas fa-exchange-alt"></i></span>
+                <span>المعاملات</span>
+            </a>
+            <a href="#" class="sidebar-link" data-tab="debts">
+                <span class="sidebar-icon"><i class="fas fa-file-invoice-dollar"></i></span>
+                <span>الديون</span>
+            </a>
+            <a href="#" class="sidebar-link" id="sidebar-contacts">
+                <span class="sidebar-icon"><i class="fas fa-users"></i></span>
+                <span>جهات الاتصال</span>
+            </a>
+            <a href="#" class="sidebar-link" id="sidebar-settings">
+                <span class="sidebar-icon"><i class="fas fa-cog"></i></span>
+                <span>الإعدادات</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Modals -->
+    <!-- Add Transaction Modal -->
+    <div class="modal" id="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="transaction-modal-title">إضافة معاملة</div>
+                <button class="modal-close" type="button" aria-label="إغلاق">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="transaction-modal-header">
+                    <div id="transaction-modal-icon"></div>
+                    <div>
+                        <div id="transaction-modal-category"></div>
+                        <div id="transaction-modal-account" class="text-muted"></div>
+                    </div>
+                </div>
+                <form id="transaction-form">
+                    <input type="hidden" id="transaction-id" />
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-type">النوع</label>
+                        <select class="form-control" id="transaction-type" required>
+                            <option value="income">إيراد</option>
+                            <option value="expense">مصروف</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-amount">المبلغ</label>
+                        <input type="number" class="form-control" id="transaction-amount" placeholder="0.00" step="0.01"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-category">التصنيف</label>
+                        <select class="form-control" id="transaction-category" required>
+                            <!-- Categories will be loaded here -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-account">الحساب</label>
+                        <select class="form-control" id="transaction-account" required>
+                            <!-- Accounts will be loaded here -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-date">التاريخ</label>
+                        <input type="date" class="form-control" id="transaction-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="transaction-notes">ملاحظات (اختياري)</label>
+                        <textarea class="form-control" id="transaction-notes" rows="3"></textarea>
+                    </div>
+                    <div class="flex" style="gap:10px;">
+                        <button type="submit" class="btn btn-block" id="save-transaction">
+                            <i class="fas fa-save"></i> حفظ
+                        </button>
+                        <button type="button" class="btn btn-danger" id="delete-transaction">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation is handled in JS; add a delete button in modal footer area -->
+
+    <!-- Add Debt Modal -->
+    <div class="modal" id="debt-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">إضافة دين</div>
+                <button class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="debt-form">
+                    <input type="hidden" id="debt-id" />
+                    <div class="form-group">
+                        <label class="form-label">النوع</label>
+                        <select class="form-control" id="debt-type" required>
+                            <option value="for_you">مدينون لك</option>
+                            <option value="on_you">أنت مدين</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">جهة الاتصال</label>
+                        <select class="form-control" id="debt-contact" required>
+                            <!-- Contacts will be loaded here -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">المبلغ</label>
+                        <input type="number" class="form-control" id="debt-amount" placeholder="0.00" step="0.01"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">تاريخ الاستحقاق</label>
+                        <input type="date" class="form-control" id="debt-due-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">الوصف (اختياري)</label>
+                        <textarea class="form-control" id="debt-description" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-block" id="save-debt">
+                        <i class="fas fa-save"></i> حفظ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Contact Modal -->
+    <div class="modal" id="contact-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">إضافة جهة اتصال</div>
+                <button class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="contact-form">
+                    <div class="form-group">
+                        <label class="form-label">الاسم</label>
+                        <input type="text" class="form-control" id="contact-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">رقم الهاتف (اختياري)</label>
+                        <input type="tel" class="form-control" id="contact-phone">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">العنوان (اختياري)</label>
+                        <textarea class="form-control" id="contact-address" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-block" id="save-contact">
+                        <i class="fas fa-save"></i> حفظ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Add Expense Modal -->
+    <div class="modal" id="quick-expense-modal" role="dialog" aria-modal="true" aria-labelledby="quick-expense-title">
+        <div class="modal-content quick-action-modal">
+            <div class="modal-header">
+                <div class="modal-title-with-icon">
+                    <div class="modal-icon expense-icon">
+                        <i class="fas fa-minus-circle"></i>
+                    </div>
+                    <div class="modal-title" id="quick-expense-title">إضافة مصروف</div>
+                </div>
+                <button class="modal-close" type="button" aria-label="إغلاق">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quick-expense-form">
+                    <!-- Amount Input -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ
+                        </label>
+                        <input type="number" class="form-control amount-input" id="quick-expense-amount"
+                            placeholder="0.00" step="0.01" min="0" required autofocus>
+                    </div>
+
+                    <!-- Account Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-account">
+                            <i class="fas fa-wallet"></i> الحساب
+                        </label>
+                        <select class="form-control" id="quick-expense-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="quick-expense-account-balance"></div>
+                    </div>
+
+                    <!-- Category Selection with Icons -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-tag"></i> الفئة
+                        </label>
+                        <div class="category-grid" id="quick-expense-categories">
+                            <!-- Categories will be loaded here -->
+                        </div>
+                        <input type="hidden" id="quick-expense-category" required>
+                    </div>
+
+                    <!-- Description (Optional) -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-description">
+                            <i class="fas fa-align-right"></i> الوصف (اختياري)
+                        </label>
+                        <textarea class="form-control" id="quick-expense-description" rows="2"
+                            placeholder="أضف وصفاً للمصروف..."></textarea>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-date">
+                            <i class="fas fa-calendar"></i> التاريخ
+                        </label>
+                        <input type="date" class="form-control" id="quick-expense-date" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-expense">
+                        <i class="fas fa-check"></i> إضافة المصروف
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Add Income Modal -->
+    <div class="modal" id="quick-income-modal" role="dialog" aria-modal="true" aria-labelledby="quick-income-title">
+        <div class="modal-content quick-action-modal">
+            <div class="modal-header">
+                <div class="modal-title-with-icon">
+                    <div class="modal-icon income-icon">
+                        <i class="fas fa-plus-circle"></i>
+                    </div>
+                    <div class="modal-title" id="quick-income-title">إضافة إيراد</div>
+                </div>
+                <button class="modal-close" type="button" aria-label="إغلاق">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quick-income-form">
+                    <!-- Amount Input -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ
+                        </label>
+                        <input type="number" class="form-control amount-input" id="quick-income-amount"
+                            placeholder="0.00" step="0.01" min="0" required autofocus>
+                    </div>
+
+                    <!-- Account Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-account">
+                            <i class="fas fa-wallet"></i> الحساب
+                        </label>
+                        <select class="form-control" id="quick-income-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="quick-income-account-balance"></div>
+                    </div>
+
+                    <!-- Category Selection with Icons -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-tag"></i> الفئة
+                        </label>
+                        <div class="category-grid" id="quick-income-categories">
+                            <!-- Categories will be loaded here -->
+                        </div>
+                        <input type="hidden" id="quick-income-category" required>
+                    </div>
+
+                    <!-- Description (Optional) -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-description">
+                            <i class="fas fa-align-right"></i> الوصف (اختياري)
+                        </label>
+                        <textarea class="form-control" id="quick-income-description" rows="2"
+                            placeholder="أضف وصفاً للإيراد..."></textarea>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-date">
+                            <i class="fas fa-calendar"></i> التاريخ
+                        </label>
+                        <input type="date" class="form-control" id="quick-income-date" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-income">
+                        <i class="fas fa-check"></i> إضافة الإيراد
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transfer Between Accounts Modal -->
+    <div class="modal" id="transfer-modal" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+        <div class="modal-content quick-action-modal">
+            <div class="modal-header">
+                <div class="modal-title-with-icon">
+                    <div class="modal-icon transfer-icon">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <div class="modal-title" id="transfer-title">تحويل بين الحسابات</div>
+                </div>
+                <button class="modal-close" type="button" aria-label="إغلاق">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="transfer-form">
+                    <!-- Amount Input -->
+                    <div class="form-group">
+                        <label class="form-label" for="transfer-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ
+                        </label>
+                        <input type="number" class="form-control amount-input" id="transfer-amount" placeholder="0.00"
+                            step="0.01" min="0" required autofocus>
+                    </div>
+
+                    <!-- From Account -->
+                    <div class="form-group">
+                        <label class="form-label" for="transfer-from-account">
+                            <i class="fas fa-arrow-up"></i> من الحساب
+                        </label>
+                        <select class="form-control" id="transfer-from-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="transfer-from-balance"></div>
+                    </div>
+
+                    <!-- Transfer Arrow Icon -->
+                    <div class="transfer-arrow">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+
+                    <!-- To Account -->
+                    <div class="form-group">
+                        <label class="form-label" for="transfer-to-account">
+                            <i class="fas fa-arrow-down"></i> إلى الحساب
+                        </label>
+                        <select class="form-control" id="transfer-to-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="transfer-to-balance"></div>
+                    </div>
+
+                    <!-- Description (Optional) -->
+                    <div class="form-group">
+                        <label class="form-label" for="transfer-description">
+                            <i class="fas fa-align-right"></i> الوصف (اختياري)
+                        </label>
+                        <textarea class="form-control" id="transfer-description" rows="2"
+                            placeholder="أضف وصفاً للتحويل..."></textarea>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="transfer-date">
+                            <i class="fas fa-calendar"></i> التاريخ
+                        </label>
+                        <input type="date" class="form-control" id="transfer-date" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-transfer">
+                        <i class="fas fa-check"></i> تنفيذ التحويل
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pay Debt Modal -->
+    <div class="modal" id="pay-debt-modal" role="dialog" aria-modal="true" aria-labelledby="pay-debt-title">
+        <div class="modal-content quick-action-modal">
+            <div class="modal-header">
+                <div class="modal-title-with-icon">
+                    <div class="modal-icon pay-icon">
+                        <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                    <div class="modal-title" id="pay-debt-title">تسديد دين</div>
+                </div>
+                <button class="modal-close" type="button" aria-label="إغلاق">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="pay-debt-form">
+                    <!-- Debt Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="pay-debt-select">
+                            <i class="fas fa-file-invoice-dollar"></i> اختر الدين
+                        </label>
+                        <select class="form-control" id="pay-debt-select" required>
+                            <option value="">اختر الدين...</option>
+                        </select>
+                        <div class="debt-info-display" id="selected-debt-info"></div>
+                    </div>
+
+                    <!-- Payment Amount -->
+                    <div class="form-group">
+                        <label class="form-label" for="pay-debt-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ المدفوع
+                        </label>
+                        <input type="number" class="form-control amount-input" id="pay-debt-amount" placeholder="0.00"
+                            step="0.01" min="0" required>
+                        <div class="form-hint">اترك فارغاً لتسديد كامل المبلغ</div>
+                    </div>
+
+                    <!-- Account Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="pay-debt-account">
+                            <i class="fas fa-wallet"></i> الحساب
+                        </label>
+                        <select class="form-control" id="pay-debt-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="pay-debt-account-balance"></div>
+                    </div>
+
+                    <!-- Payment Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="pay-debt-date">
+                            <i class="fas fa-calendar"></i> تاريخ الدفع
+                        </label>
+                        <input type="date" class="form-control" id="pay-debt-date" required>
+                    </div>
+
+                    <!-- Notes (Optional) -->
+                    <div class="form-group">
+                        <label class="form-label" for="pay-debt-notes">
+                            <i class="fas fa-align-right"></i> ملاحظات (اختياري)
+                        </label>
+                        <textarea class="form-control" id="pay-debt-notes" rows="2"
+                            placeholder="أضف ملاحظات..."></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-pay">
+                        <i class="fas fa-check"></i> تسديد الدين
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Expense Modal -->
+    <div class="modal" id="quick-expense-modal" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-minus-circle" style="color: #ef4444;"></i>
+                    إضافة مصروف سريع
+                </div>
+                <button type="button" class="modal-close"
+                    onclick="document.getElementById('quick-expense-modal').style.display='none'">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quick-expense-form">
+                    <!-- Amount -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ
+                        </label>
+                        <input type="number" class="form-control amount-input" id="quick-expense-amount"
+                            placeholder="0.00" step="0.01" min="0" required>
+                    </div>
+
+                    <!-- Account Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-account">
+                            <i class="fas fa-wallet"></i> الحساب
+                        </label>
+                        <select class="form-control" id="quick-expense-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="quick-expense-account-balance"></div>
+                    </div>
+
+                    <!-- Category Selection (Grid) -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-tag"></i> الفئة
+                        </label>
+                        <div class="categories-grid" id="quick-expense-categories"></div>
+                        <input type="hidden" id="quick-expense-category" required>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-description">
+                            <i class="fas fa-align-right"></i> الوصف (اختياري)
+                        </label>
+                        <textarea class="form-control" id="quick-expense-description" rows="2"
+                            placeholder="أضف وصف..."></textarea>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-expense-date">
+                            <i class="fas fa-calendar"></i> التاريخ
+                        </label>
+                        <input type="date" class="form-control" id="quick-expense-date" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-expense">
+                        <i class="fas fa-check"></i> إضافة المصروف
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Income Modal -->
+    <div class="modal" id="quick-income-modal" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-plus-circle" style="color: #10b981;"></i>
+                    إضافة إيراد سريع
+                </div>
+                <button type="button" class="modal-close"
+                    onclick="document.getElementById('quick-income-modal').style.display='none'">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quick-income-form">
+                    <!-- Amount -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-amount">
+                            <i class="fas fa-money-bill-wave"></i> المبلغ
+                        </label>
+                        <input type="number" class="form-control amount-input" id="quick-income-amount"
+                            placeholder="0.00" step="0.01" min="0" required>
+                    </div>
+
+                    <!-- Account Selection -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-account">
+                            <i class="fas fa-wallet"></i> الحساب
+                        </label>
+                        <select class="form-control" id="quick-income-account" required>
+                            <option value="">اختر الحساب...</option>
+                        </select>
+                        <div class="account-balance" id="quick-income-account-balance"></div>
+                    </div>
+
+                    <!-- Category Selection (Grid) -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-tag"></i> الفئة
+                        </label>
+                        <div class="categories-grid" id="quick-income-categories"></div>
+                        <input type="hidden" id="quick-income-category" required>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-description">
+                            <i class="fas fa-align-right"></i> الوصف (اختياري)
+                        </label>
+                        <textarea class="form-control" id="quick-income-description" rows="2"
+                            placeholder="أضف وصف..."></textarea>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="form-group">
+                        <label class="form-label" for="quick-income-date">
+                            <i class="fas fa-calendar"></i> التاريخ
+                        </label>
+                        <input type="date" class="form-control" id="quick-income-date" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-block btn-income">
+                        <i class="fas fa-check"></i> إضافة الإيراد
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Confirmation Dialog -->
+    <div class="modal" id="confirm-modal" role="dialog" aria-modal="true">
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <div class="modal-title" id="confirm-title">تأكيد</div>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-icon" id="confirm-icon">
+                    <i class="fas fa-question-circle"></i>
+                </div>
+                <div class="confirm-message" id="confirm-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirm-cancel">إلغاء</button>
+                <button type="button" class="btn btn-primary" id="confirm-ok">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="modal" id="loading-modal">
+        <div class="modal-content" style="background: transparent; box-shadow: none;">
+            <div class="text-center" style="color: white;">
+                <div class="spinner" style="width: 40px; height: 40px; border-width: 4px; margin: 0 auto 15px;"></div>
+                <div>جاري التحميل...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page overlay for closing sidebars / quick actions -->
+    <div id="page-overlay" class="page-overlay" aria-hidden="true"></div>
+
+    <!-- FAB (Floating Action Button) -->
+    <button id="fab-button" class="fab" aria-label="إجراءات سريعة">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- FAB Backdrop -->
+    <div id="fab-backdrop" class="fab-backdrop"></div>
+
+    <!-- Quick Actions Menu -->
+    <div id="quick-actions-menu" class="quick-actions-menu">
+        <button class="quick-action-item" data-action="expense">
+            <div class="quick-action-icon" style="background: #ef4444;">
+                <i class="fas fa-minus-circle"></i>
+            </div>
+            <span>إضافة مصروف</span>
+        </button>
+        <button class="quick-action-item" data-action="income">
+            <div class="quick-action-icon" style="background: #10b981;">
+                <i class="fas fa-plus-circle"></i>
+            </div>
+            <span>إضافة إيراد</span>
+        </button>
+        <button class="quick-action-item" data-action="transfer">
+            <div class="quick-action-icon" style="background: #3b82f6;">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <span>تحويل</span>
+        </button>
+        <button class="quick-action-item" data-action="add-debt">
+            <div class="quick-action-icon" style="background: #f59e0b;">
+                <i class="fas fa-hand-holding-usd"></i>
+            </div>
+            <span>إضافة دين</span>
+        </button>
+        <button class="quick-action-item" data-action="pay-debt">
+            <div class="quick-action-icon" style="background: #8b5cf6;">
+                <i class="fas fa-money-check-alt"></i>
+            </div>
+            <span>تسديد دين</span>
+        </button>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="fab-system.js"></script>
+</body>
+
+</html>

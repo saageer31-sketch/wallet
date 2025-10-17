@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>الإعدادات — إدارة مالي</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        /* Settings Page Specific Styles */
+        .settings-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--spacing-md);
+        }
+
+        /* Settings Navigation Tabs */
+        .settings-tabs {
+            display: flex;
+            gap: var(--spacing-xs);
+            margin-bottom: var(--spacing-lg);
+            background: var(--color-surface);
+            padding: var(--spacing-xs);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .settings-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .settings-tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 14px var(--spacing-md);
+            border-radius: var(--radius-md);
+            border: none;
+            background: transparent;
+            color: var(--color-text-light);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all var(--transition-mid);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-xs);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .settings-tab i {
+            font-size: 1.1rem;
+        }
+
+        .settings-tab.active {
+            background: var(--color-primary);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
+        }
+
+        .settings-tab:active {
+            transform: scale(0.97);
+        }
+
+        /* Settings Sections */
+        .settings-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .settings-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Settings Cards */
+        .settings-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-md);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .settings-card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--color-text);
+            margin-bottom: var(--spacing-md);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .settings-card-title i {
+            color: var(--color-primary);
+            font-size: 1.2rem;
+        }
+
+        /* Settings Items */
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-md) 0;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-item-info {
+            flex: 1;
+        }
+
+        .settings-item-title {
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: 4px;
+        }
+
+        .settings-item-desc {
+            font-size: 0.85rem;
+            color: var(--color-text-light);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 28px;
+            background: var(--color-border);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background var(--transition-mid);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 22px;
+            height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform var(--transition-mid);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active {
+            background: var(--color-success);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(-24px);
+        }
+
+        /* Categories Grid Layout */
+        .categories-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--spacing-md);
+        }
+
+        @media (min-width: 768px) {
+            .categories-layout {
+                grid-template-columns: 1fr 380px;
+            }
+        }
+
+        .categories-list-container {
+            min-height: 300px;
+        }
+
+        .category-form-container {
+            position: sticky;
+            top: var(--spacing-md);
+            background: var(--color-surface-strong);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        @media (max-width: 767px) {
+            .category-form-container {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                top: auto;
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+                box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+                transform: translateY(100%);
+                transition: transform var(--transition-mid);
+                z-index: 1000;
+                max-height: 85vh;
+                overflow-y: auto;
+            }
+
+            .category-form-container.show {
+                transform: translateY(0);
+            }
+
+            .form-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 999;
+                backdrop-filter: blur(2px);
+            }
+
+            .form-overlay.show {
+                display: block;
+            }
+        }
+
+        /* Category Tabs */
+        .category-tabs {
+            display: flex;
+            gap: var(--spacing-xs);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .category-tab {
+            flex: 1;
+            padding: 12px var(--spacing-md);
+            border-radius: var(--radius-md);
+            border: 2px solid var(--color-border);
+            background: var(--color-surface);
+            color: var(--color-text);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all var(--transition-mid);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-xs);
+        }
+
+        .category-tab.active {
+            background: var(--color-primary);
+            color: #fff;
+            border-color: var(--color-primary);
+        }
+
+        .category-tab:active {
+            transform: scale(0.97);
+        }
+
+        /* Category Item */
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-md);
+            background: var(--color-surface);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-sm);
+            box-shadow: var(--shadow-sm);
+            transition: transform var(--transition-fast);
+        }
+
+        .category-item:active {
+            transform: scale(0.98);
+        }
+
+        .category-info {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            flex: 1;
+        }
+
+        .category-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .category-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .category-name {
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: 2px;
+        }
+
+        .category-type {
+            font-size: 0.85rem;
+            color: var(--color-text-light);
+        }
+
+        .category-actions {
+            display: flex;
+            gap: var(--spacing-xs);
+        }
+
+        .category-actions .btn {
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            min-height: auto;
+        }
+
+        /* Icon Palette */
+        .icon-palette {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: var(--spacing-xs);
+            margin-top: var(--spacing-sm);
+        }
+
+        .icon-choice {
+            aspect-ratio: 1;
+            padding: var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--color-border);
+            background: var(--color-surface);
+            color: var(--color-text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-choice:active,
+        .icon-choice.selected {
+            background: var(--color-primary);
+            color: #fff;
+            border-color: var(--color-primary);
+            transform: scale(0.95);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: var(--spacing-xl) var(--spacing-md);
+            color: var(--color-text-light);
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-md);
+            opacity: 0.5;
+        }
+
+        /* Color Picker Group */
+        .color-picker-group {
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+        }
+
+        .color-picker-group input[type="color"] {
+            width: 56px;
+            height: 44px;
+            padding: 4px;
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .color-picker-group input[type="text"] {
+            flex: 1;
+        }
+
+        /* Mobile Add Button */
+        .mobile-add-btn {
+            display: none;
+            position: fixed;
+            bottom: 90px;
+            left: var(--spacing-md);
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 16px rgba(67, 97, 238, 0.4);
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 100;
+            transition: transform var(--transition-fast);
+        }
+
+        .mobile-add-btn:active {
+            transform: scale(0.9);
+        }
+
+        @media (max-width: 767px) {
+            .mobile-add-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .desktop-add-btn {
+                display: none;
+            }
+        }
+
+        /* Form Header Mobile */
+        .form-header-mobile {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+            padding-bottom: var(--spacing-md);
+            border-bottom: 2px solid var(--color-border);
+        }
+
+        .form-header-mobile h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--color-text);
+        }
+
+        .form-close-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--color-border);
+            border: none;
+            color: var(--color-text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 767px) {
+            .form-header-mobile {
+                display: flex;
+            }
+        }
+
+        /* Info Box */
+        .info-box {
+            background: var(--color-primary-light);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            margin-top: var(--spacing-md);
+            font-size: 0.9rem;
+            color: var(--color-text);
+            line-height: 1.6;
+        }
+
+        .info-box i {
+            color: var(--color-primary);
+            margin-left: 6px;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-info));
+            color: #fff;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 640px) {
+            .settings-container {
+                padding: var(--spacing-sm);
+            }
+
+            .settings-card {
+                padding: var(--spacing-md);
+            }
+
+            .category-actions {
+                flex-direction: column;
+            }
+
+            .category-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="view-all" style="color:white; text-decoration:none;">
+                    <i class="fas fa-arrow-right"></i> العودة
+                </a>
+                <div class="logo">
+                    <i class="fas fa-cog"></i> الإعدادات
+                </div>
+                <div class="date" id="current-date">&nbsp;</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="settings-container">
+        <!-- Settings Navigation Tabs -->
+        <div class="settings-tabs">
+            <button class="settings-tab active" data-tab="general">
+                <i class="fas fa-sliders-h"></i>
+                <span>عام</span>
+            </button>
+            <button class="settings-tab" data-tab="categories">
+                <i class="fas fa-tags"></i>
+                <span>الفئات</span>
+            </button>
+            <button class="settings-tab" data-tab="appearance">
+                <i class="fas fa-palette"></i>
+                <span>المظهر</span>
+            </button>
+            <button class="settings-tab" data-tab="data">
+                <i class="fas fa-database"></i>
+                <span>البيانات</span>
+            </button>
+        </div>
+
+        <!-- General Settings Section -->
+        <div class="settings-section active" id="section-general">
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-cog"></i>
+                    الإعدادات العامة
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">العملة الافتراضية</div>
+                        <div class="settings-item-desc">العملة المستخدمة في جميع المعاملات</div>
+                    </div>
+                    <select id="default-currency" class="form-control" style="width: auto; min-width: 120px;">
+                        <option value="د.ل">دينار ليبي (د.ل)</option>
+                        <option value="$">دولار أمريكي ($)</option>
+                        <option value="€">يورو (€)</option>
+                        <option value="£">جنيه إسترليني (£)</option>
+                        <option value="ر.س">ريال سعودي (ر.س)</option>
+                        <option value="د.إ">درهم إماراتي (د.إ)</option>
+                    </select>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">تنسيق التاريخ</div>
+                        <div class="settings-item-desc">كيفية عرض التواريخ في التطبيق</div>
+                    </div>
+                    <select id="date-format" class="form-control" style="width: auto; min-width: 150px;">
+                        <option value="ar-LY">عربي (١٥/٠٣/٢٠٢٤)</option>
+                        <option value="en-US">إنجليزي (03/15/2024)</option>
+                        <option value="iso">ISO (2024-03-15)</option>
+                    </select>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">الإشعارات</div>
+                        <div class="settings-item-desc">تلقي إشعارات عند إضافة معاملات جديدة</div>
+                    </div>
+                    <div class="toggle-switch" id="toggle-notifications"></div>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">تأكيد الحذف</div>
+                        <div class="settings-item-desc">طلب تأكيد قبل حذف أي عنصر</div>
+                    </div>
+                    <div class="toggle-switch active" id="toggle-confirm-delete"></div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-chart-line"></i>
+                    إعدادات التقارير
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">الفترة الافتراضية للتقارير</div>
+                        <div class="settings-item-desc">الفترة الزمنية المعروضة عند فتح التقارير</div>
+                    </div>
+                    <select id="default-report-period" class="form-control" style="width: auto; min-width: 120px;">
+                        <option value="week">أسبوع</option>
+                        <option value="month" selected>شهر</option>
+                        <option value="quarter">ربع سنة</option>
+                        <option value="year">سنة</option>
+                    </select>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">عرض الرسوم البيانية</div>
+                        <div class="settings-item-desc">إظهار الرسوم البيانية في الصفحة الرئيسية</div>
+                    </div>
+                    <div class="toggle-switch active" id="toggle-show-charts"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories Section -->
+        <div class="settings-section" id="section-categories">
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-categories">0</div>
+                    <div class="stat-label">إجمالي الفئات</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, var(--color-success), #34d399);">
+                    <div class="stat-value" id="stat-income-categories">0</div>
+                    <div class="stat-label">فئات الإيرادات</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, var(--color-accent), #f87171);">
+                    <div class="stat-value" id="stat-expense-categories">0</div>
+                    <div class="stat-label">فئات المصروفات</div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-tags"></i>
+                        إدارة الفئات
+                    </h3>
+                    <button id="add-category-btn" class="btn desktop-add-btn">
+                        <i class="fas fa-plus"></i>
+                        إضافة فئة جديدة
+                    </button>
+                </div>
+
+                <div class="categories-layout">
+                    <div class="categories-list-container">
+                        <!-- Category Filter Tabs -->
+                        <div class="category-tabs">
+                            <button class="category-tab active" data-filter="all">
+                                <i class="fas fa-list"></i>
+                                الكل
+                            </button>
+                            <button class="category-tab" data-filter="income">
+                                <i class="fas fa-arrow-up"></i>
+                                إيرادات
+                            </button>
+                            <button class="category-tab" data-filter="expense">
+                                <i class="fas fa-arrow-down"></i>
+                                مصروفات
+                            </button>
+                        </div>
+
+                        <!-- Categories List -->
+                        <div id="categories-list">
+                            <!-- Categories will be injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Category Form (Desktop: Sidebar, Mobile: Bottom Sheet) -->
+                    <div class="form-overlay" id="form-overlay"></div>
+                    <aside class="category-form-container" id="category-form-container">
+                        <div class="form-header-mobile">
+                            <h3 id="form-title">إضافة فئة جديدة</h3>
+                            <button class="form-close-btn" id="close-form-btn">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+
+                        <form id="category-form">
+                            <input type="hidden" id="category-id" />
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-tag"></i>
+                                    اسم الفئة
+                                </label>
+                                <input id="category-name" class="form-control" placeholder="مثال: رواتب، طعام، نقل..."
+                                    required />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-exchange-alt"></i>
+                                    نوع الفئة
+                                </label>
+                                <select id="category-type" class="form-control">
+                                    <option value="expense">مصروف</option>
+                                    <option value="income">إيراد</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-palette"></i>
+                                    اللون
+                                </label>
+                                <div class="color-picker-group">
+                                    <input id="category-color" type="color" value="#4361ee" />
+                                    <input id="category-color-text" class="form-control" placeholder="#4361ee" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-icons"></i>
+                                    الأيقونة
+                                </label>
+                                <input id="category-icon" class="form-control" placeholder="fa-coins" readonly />
+                                <div id="icon-palette" class="icon-palette">
+                                    <!-- Icons will be injected here -->
+                                </div>
+                                <small style="display:block;margin-top:8px;color:var(--color-text-light);">
+                                    اختر أيقونة من اللوحة أعلاه
+                                </small>
+                            </div>
+
+                            <div style="display:flex;gap:8px;margin-top:var(--spacing-lg);">
+                                <button type="submit" class="btn btn-block">
+                                    <i class="fas fa-save"></i>
+                                    حفظ الفئة
+                                </button>
+                                <button id="cancel-edit" type="button" class="btn btn-secondary btn-block">
+                                    <i class="fas fa-times"></i>
+                                    إلغاء
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="info-box">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>ملاحظة:</strong> التغييرات تُحفظ تلقائياً في قاعدة البيانات وتتزامن عبر جميع
+                            الأجهزة.
+                        </div>
+                    </aside>
+                </div>
+            </div>
+
+            <!-- Mobile Add Button -->
+            <button class="mobile-add-btn" id="mobile-add-btn">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <!-- Appearance Section -->
+        <div class="settings-section" id="section-appearance">
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-palette"></i>
+                    إعدادات المظهر
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">الوضع الليلي</div>
+                        <div class="settings-item-desc">تفعيل الوضع الداكن (قريباً)</div>
+                    </div>
+                    <div class="toggle-switch" id="toggle-dark-mode"></div>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">حجم الخط</div>
+                        <div class="settings-item-desc">تكبير أو تصغير حجم النصوص</div>
+                    </div>
+                    <select id="font-size" class="form-control" style="width: auto; min-width: 120px;">
+                        <option value="small">صغير</option>
+                        <option value="medium" selected>متوسط</option>
+                        <option value="large">كبير</option>
+                    </select>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">اللون الأساسي</div>
+                        <div class="settings-item-desc">لون العلامة التجارية للتطبيق</div>
+                    </div>
+                    <input type="color" id="primary-color" value="#4361ee" class="form-control"
+                        style="width: 80px; height: 44px;" />
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-mobile-alt"></i>
+                    إعدادات العرض
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">عرض الأرصدة في الصفحة الرئيسية</div>
+                        <div class="settings-item-desc">إظهار أرصدة الحسابات بشكل دائم</div>
+                    </div>
+                    <div class="toggle-switch active" id="toggle-show-balances"></div>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">تأثيرات الحركة</div>
+                        <div class="settings-item-desc">تفعيل الرسوم المتحركة والانتقالات</div>
+                    </div>
+                    <div class="toggle-switch active" id="toggle-animations"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Management Section -->
+        <div class="settings-section" id="section-data">
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-database"></i>
+                    إدارة البيانات
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">حالة الاتصال بقاعدة البيانات</div>
+                        <div class="settings-item-desc" id="db-status">جاري التحقق...</div>
+                    </div>
+                    <button class="btn btn-secondary" id="test-connection-btn">
+                        <i class="fas fa-sync"></i>
+                        اختبار الاتصال
+                    </button>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">مزامنة البيانات</div>
+                        <div class="settings-item-desc">مزامنة جميع البيانات مع السحابة</div>
+                    </div>
+                    <button class="btn btn-secondary" id="sync-data-btn">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        مزامنة الآن
+                    </button>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3 class="settings-card-title">
+                    <i class="fas fa-download"></i>
+                    النسخ الاحتياطي والاستعادة
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">تصدير البيانات</div>
+                        <div class="settings-item-desc">تنزيل نسخة احتياطية بصيغة JSON</div>
+                    </div>
+                    <button class="btn btn-secondary" id="export-data-btn">
+                        <i class="fas fa-file-export"></i>
+                        تصدير
+                    </button>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">استيراد البيانات</div>
+                        <div class="settings-item-desc">استعادة البيانات من ملف احتياطي</div>
+                    </div>
+                    <button class="btn btn-secondary" id="import-data-btn">
+                        <i class="fas fa-file-import"></i>
+                        استيراد
+                    </button>
+                    <input type="file" id="import-file-input" accept=".json" style="display: none;" />
+                </div>
+            </div>
+
+            <div class="settings-card" style="border: 2px solid var(--color-accent);">
+                <h3 class="settings-card-title" style="color: var(--color-accent);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    منطقة الخطر
+                </h3>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <div class="settings-item-title">مسح جميع البيانات</div>
+                        <div class="settings-item-desc" style="color: var(--color-accent);">
+                            <strong>تحذير:</strong> سيتم حذف جميع البيانات نهائياً ولا يمكن التراجع
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" id="clear-all-data-btn">
+                        <i class="fas fa-trash-alt"></i>
+                        مسح الكل
+                    </button>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <i class="fas fa-shield-alt"></i>
+                <strong>الخصوصية والأمان:</strong> جميع بياناتك محفوظة بشكل آمن ومشفر. نحن لا نشارك بياناتك مع أي طرف
+                ثالث.
+            </div>
+        </div>
+    </main>
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Initialize Supabase
+        const SUPABASE_URL = 'https://vgosloxhrahixrduuzkt.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnb3Nsb3hocmFoaXhyZHV1emt0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMzk2MjEsImV4cCI6MjA3NTkxNTYyMX0.XXx2Us_u3O4HxFAd8HsAHqC8WHRjwM-zzU0Nb2dX5RU';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
+    <script src="settings.js"></script>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="fas fa-home"></i>
+            <span>الرئيسية</span>
+        </a>
+        <a href="accounts.html" class="nav-item">
+            <i class="fas fa-wallet"></i>
+            <span>الحسابات</span>
+        </a>
+        <a href="contacts.html" class="nav-item">
+            <i class="fas fa-users"></i>
+            <span>جهات الاتصال</span>
+        </a>
+        <a href="settings.html" class="nav-item active">
+            <i class="fas fa-cog"></i>
+            <span>الإعدادات</span>
+        </a>
+    </nav>
+</body>
+
+</html>
